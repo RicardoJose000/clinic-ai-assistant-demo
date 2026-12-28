@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic AI Assistant - Demo for a Skin Clinic</title>
+<meta name="description" content="Interactive demo of an AI marketing assistant for a skin clinic: approval board, marketing calendar, content studio, video planner, website chatbot, social inbox, Google reviews, competitor scan and ad-rules check.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf6f5,#171114);--card:light-dark(#ffffff,#221a1e);--ink:light-dark(#241a1e,#f4eaed);--soft:light-dark(#6b5c62,#c4b3b9);
+--line:light-dark(#ecdfe0,#3a2d33);--plum:light-dark(#5e2740,#e2a2b6);--on:light-dark(#fff,#241a1e);--band:#5e2740;--blush:light-dark(#f5e5e8,#3a2630);
+--ok:light-dark(#2f6b4c,#8fd1ae);--okb:light-dark(#e5f2ea,#1f3329);--bad:light-dark(#a3373a,#f0a2a4);--badb:light-dark(#fbe9e9,#3a2223);
+--warn:light-dark(#8a5a12,#f0c77a);--warnb:light-dark(#f8efdc,#352a17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;margin:0}
+h2{font-size:clamp(24px,3vw,30px)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #e2a2b6;outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto}
+header{background:var(--band);color:#fff;padding:26px 20px 0}
+header h1{font-size:clamp(32px,5vw,46px)}
+header p{margin:8px 0 18px;max-width:680px;color:#f1dbe2;font-size:17px}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}
+nav button{flex:none;background:transparent;border:0;color:#f1dbe2;padding:12px 15px;border-radius:12px 12px 0 0;min-height:44px;font-weight:500;font-size:15px;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{padding:24px 20px 48px}
+section[hidden]{display:none}
+.head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.head p{margin:6px 0 0;color:var(--soft);max-width:640px}
+.pts{font-size:13px;font-weight:600;color:var(--plum);background:var(--blush);padding:5px 12px;border-radius:99px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:22px;align-items:start}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)!important}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+form label:first-child{margin-top:0}
+select,input,textarea{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea{min-height:130px;resize:vertical}
+.go{margin-top:18px;width:100%;min-height:48px;border:0;border-radius:12px;background:var(--plum);color:var(--on);font-weight:600}
+.go:disabled,.sm:disabled{opacity:.55;cursor:wait}
+.sm{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:7px 13px;font-size:14px;min-height:38px}
+.sm.pri{background:var(--plum);color:var(--on);border-color:var(--plum)}
+.note{font-size:13px;color:var(--soft);margin-top:12px}
+.empty{color:var(--soft);display:grid;place-items:center;min-height:280px;text-align:center;padding:20px}
+.stack{display:grid;gap:12px}
+.cap{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--bg)}
+.cap h3{font-family:Inter,sans-serif;font-size:13px;font-weight:600;color:var(--plum);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.cap p{margin:0;white-space:pre-wrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:4px 12px;border-radius:99px;white-space:nowrap}
+.p-ok{background:var(--okb);color:var(--ok)}.p-bad{background:var(--badb);color:var(--bad)}.p-warn{background:var(--warnb);color:var(--warn)}.p-plum{background:var(--blush);color:var(--plum)}
+.tags{color:var(--plum);font-size:14px;line-height:1.7}
+.banner{display:none;background:var(--warnb);color:var(--warn);border-radius:12px;padding:12px 16px;margin-bottom:18px}
+/* overview */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;margin-bottom:22px}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.big{font-family:Fraunces,Georgia,serif;font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 12px}
+.flow{display:grid;gap:8px}
+.step{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.step i{font-style:normal;width:34px;height:34px;border-radius:50%;background:var(--blush);color:var(--plum);display:grid;place-items:center;font-weight:600}
+.step b{display:block}.step span{font-size:14px;color:var(--soft)}
+.mod{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px;min-height:130px}
+.mod:hover{border-color:var(--plum)}
+.mod b{font-size:16px}.mod span{font-size:14px;color:var(--soft)}
+.mod em{font-style:normal;font-size:12px;font-weight:600;color:var(--plum);margin-top:auto}
+.conn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.conn span{font-size:14px;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+/* calendar */
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:10px}
+.mo{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:112px}
+.mo[aria-pressed=true]{border-color:var(--plum);box-shadow:inset 0 0 0 1px var(--plum)}
+.mo b{display:block;font-family:Fraunces,Georgia,serif;font-size:19px;margin-bottom:4px}
+.mo span{display:block;font-size:13px;color:var(--soft);line-height:1.4}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+.scroll{overflow-x:auto}
+/* approvals */
+.ap{display:grid;gap:8px}
+.ap .meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.ap .meta b{font-size:15px}
+.ap textarea{min-height:110px}
+.ap.done{opacity:.8}
+/* chat */
+.site{background:linear-gradient(140deg,var(--blush),var(--card));border:1px solid var(--line);border-radius:18px;padding:26px;min-height:560px;display:flex;flex-direction:column;justify-content:space-between}
+.site ul{padding:0;margin:18px 0 0;list-style:none;display:grid;gap:8px;font-size:15px;max-width:440px}
+.site li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.chat{display:flex;flex-direction:column;height:620px;max-height:82vh;padding:0;overflow:hidden}
+.chat .top{background:var(--band);color:#fff;padding:14px 18px}
+.chat .top b{display:block}.chat .top span{font-size:13px;color:#f1dbe2}
+.log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.b{max-width:85%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;font-size:15px}
+.b.u{align-self:flex-end;background:var(--plum);color:var(--on);border-bottom-right-radius:4px}
+.b.a{align-self:flex-start;background:var(--blush);border-bottom-left-radius:4px}
+.evt{align-self:center;font-size:13px;font-weight:600;padding:5px 12px;border-radius:99px;background:var(--okb);color:var(--ok);text-align:center}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 10px}
+.chips button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 12px;font-size:13px;min-height:36px}
+form.send{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+form.send button{border:0;border-radius:10px;background:var(--plum);color:var(--on);padding:0 18px;font-weight:600;min-height:46px}
+/* inbox + reviews */
+.msg{display:grid;gap:8px}
+.msg .src{font-size:13px;color:var(--soft)}
+.msg q{quotes:none;font-size:15px}
+.reply{border-left:3px solid var(--plum);padding:8px 12px;background:var(--blush);border-radius:0 10px 10px 0;white-space:pre-wrap;font-size:15px}
+.stars{color:#c9932b;letter-spacing:2px}
+@media(prefers-reduced-motion:no-preference){.b,.evt,.cap,.ap{animation:in .25s ease}}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Clinic AI assistant</h1>
+    <p>An interactive demo of the setup proposed for your clinic. Every tab is one part of your 14-point list. Click anything to try it.</p>
+    <nav role="tablist" id="nav"></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="note" style="margin:0 0 18px;padding:10px 14px;border-radius:12px;background:var(--blush);color:var(--plum);font-size:14px">Preview with example results for a sample clinic. In your live setup, every answer is written by Claude from your clinic's own details.</div>
+
+  <!-- OVERVIEW -->
+  <section id="overview">
+    <div class="hero">
+      <div>
+        <p class="big">Your whole marketing list, working in one place.</p>
+        <p style="color:var(--soft);margin:0 0 14px">Claude writes in your clinic's voice, checks the ad rules, and puts everything on your approval board. Nothing goes public until you say yes. Tap any part below to try it live.</p>
+        <div class="conn" id="conn"></div>
+        <div class="note">In this demo the connections are simulated. In your setup they link to your own accounts, and you click Connect yourself.</div>
+      </div>
+      <div class="flow" id="flow"></div>
+    </div>
+    <div class="g3" id="mods"></div>
+  </section>
+
+  <!-- APPROVALS -->
+  <section id="approvals" hidden>
+    <div class="head"><div><h2>Approval board</h2><p>Every post, blog, email, video and review reply lands here first. Approve, edit or skip. Approved items go out on schedule.</p></div><span class="pts">Points 5, 7, 8, 9, 11</span></div>
+    <div class="row" style="margin-bottom:14px" id="apcount"></div>
+    <div class="g2" id="board"></div>
+  </section>
+
+  <!-- CALENDAR -->
+  <section id="calendar" hidden>
+    <div class="head"><div><h2>Yearly marketing calendar</h2><p>Australian dates and seasons for a skin clinic. Pick a month and Claude plans the posts for it, ready for your approval board.</p></div><span class="pts">Point 5</span></div>
+    <div class="months" id="months"></div>
+    <div class="card" style="margin-top:18px" id="out-cal"><div class="empty" style="min-height:160px">Pick a month above to plan it.</div></div>
+  </section>
+
+  <!-- STUDIO -->
+  <section id="studio" hidden>
+    <div class="head"><div><h2>Content studio</h2><p>Posts, Google updates, weekly emails, blogs and product promos, in your clinic's voice.</p></div><span class="pts">Points 5, 9, 11, 12</span></div>
+    <div class="grid">
+      <form class="card" id="f-studio">
+        <label for="platform">Where it's going</label>
+        <select id="platform"><option>Instagram</option><option>Facebook</option><option>Google Business Profile</option><option>Weekly email</option><option>Shopify blog intro</option><option>In-store sign</option></select>
+        <label for="treatment">Treatment or product</label>
+        <select id="treatment"></select>
+        <label for="goal">Goal</label>
+        <select id="goal"><option>Bookings</option><option>Awareness</option><option>Promotion</option><option>Education tip</option><option>Product sales</option></select>
+        <label for="offer">Offer (optional)</label>
+        <input id="offer" placeholder="e.g. 15% off this week">
+        <label for="season">Moment</label>
+        <select id="season"><option>Summer skin</option><option>New year</option><option>Valentine's Day</option><option>Autumn routine switch</option><option>Mother's Day</option><option>EOFY</option><option>No special moment</option></select>
+        <button class="go" id="go-studio" type="submit">Create content</button>
+        <div class="note">Sample clinic, treatments and prices, for demo only.</div>
+      </form>
+      <div class="card" id="out-studio"><div class="empty">Pick a treatment and goal, then press Create content.<br>You get 3 options, hashtags, a visual idea and a rules check.</div></div>
+    </div>
+  </section>
+
+  <!-- VIDEO -->
+  <section id="video" hidden>
+    <div class="head"><div><h2>Video from your raw footage</h2><p>List your clips and Claude plans the edit: hook, clip order, on-screen text, caption and cover. In your setup, clips dropped in Drive become an edited draft in your colours.</p></div><span class="pts">Point 7</span></div>
+    <div class="grid">
+      <form class="card" id="f-video">
+        <label for="v-treat">Treatment</label>
+        <select id="v-treat"></select>
+        <label for="v-clips">Your clips (one per line)</label>
+        <textarea id="v-clips">Clip 1: therapist setting up the treatment room (8s)
+Clip 2: client relaxing during the facial (12s)
+Clip 3: close up of serum being applied (6s)
+Clip 4: client checking her skin in the mirror, smiling (5s)
+Clip 5: front desk and product shelf (4s)</textarea>
+        <label for="v-len">Length</label>
+        <select id="v-len"><option>15 seconds</option><option selected>30 seconds</option><option>60 seconds</option></select>
+        <label for="v-style">Style</label>
+        <select id="v-style"><option>Instagram reel</option><option>Skin tip video</option><option>Promo video</option></select>
+        <button class="go" id="go-video" type="submit">Plan my video</button>
+        <div class="note">Sample clips, for demo only.</div>
+      </form>
+      <div class="card" id="out-video"><div class="empty">Press Plan my video to see the edit plan.</div></div>
+    </div>
+  </section>
+
+  <!-- CHAT -->
+  <section id="chat" hidden>
+    <div class="head"><div><h2>Website chatbot</h2><p>Answers enquiries 24/7 on your Shopify site, suggests and holds booking times, and passes anything medical to your team.</p></div><span class="pts">Points 3, 13</span></div>
+    <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,420px)">
+      <div class="site">
+        <div>
+          <h2 style="font-size:clamp(28px,4vw,40px)">Lumen Skin Clinic</h2>
+          <p style="color:var(--soft);max-width:440px">This is your website, with the AI chat in the corner. Ask it anything a client would, even at 10pm.</p>
+          <ul id="menu"></ul>
+        </div>
+        <div class="note">Sample clinic, prices and booking times, for demo only.</div>
+      </div>
+      <div class="card chat">
+        <div class="top"><b>Chat with Lumen Skin Clinic</b><span>Usually replies instantly</span></div>
+        <div class="log" id="log"><div class="b a">Hi! I'm the Lumen Skin Clinic assistant. Ask me about treatments, prices, aftercare or booking a time.</div></div>
+        <div class="chips" id="chips"></div>
+        <form class="send" id="f-chat"><input id="msg" placeholder="Type a message" autocomplete="off" aria-label="Message"><button type="submit" id="go-chat">Send</button></form>
+      </div>
+    </div>
+  </section>
+
+  <!-- INBOX -->
+  <section id="inbox" hidden>
+    <div class="head"><div><h2>Social inbox and comment watch</h2><p>Facebook and Instagram messages, comments on your posts and local hashtag posts, sorted by Claude with a reply drafted. Leads alert your team straight away.</p></div><span class="pts">Points 4, 10</span></div>
+    <div class="row" style="margin-bottom:14px"><button class="sm pri" id="go-inbox" type="button">Sort and draft replies</button><span class="note" style="margin:0">Sample messages, for demo only.</span></div>
+    <div class="g2" id="inboxlist"></div>
+    <div class="note">Platform rules respected: replies go to people who messaged or commented. For public hashtag posts, the reply is ready for your team to send themselves.</div>
+  </section>
+
+  <!-- REVIEWS -->
+  <section id="reviews" hidden>
+    <div class="head"><div><h2>Google reviews</h2><p>Replies drafted in your tone for every review, kind ones and unhappy ones, without sharing any client health details.</p></div><span class="pts">Point 8</span></div>
+    <div class="row" style="margin-bottom:14px"><button class="sm pri" id="go-reviews" type="button">Draft replies</button><span class="note" style="margin:0">Sample reviews, for demo only.</span></div>
+    <div class="g2" id="reviewlist"></div>
+  </section>
+
+  <!-- COMPETITORS -->
+  <section id="competitors" hidden>
+    <div class="head"><div><h2>Competitor scan</h2><p>What up to 5 local clinics are promoting, where the gaps are, and promos to stand out. In your setup Claude gathers this from their websites and socials each month.</p></div><span class="pts">Point 6</span></div>
+    <div class="grid">
+      <form class="card" id="f-comp">
+        <label for="c-notes">What local clinics are promoting</label>
+        <textarea id="c-notes" style="min-height:230px">Clinic A: 20% off chemical peels all January, posts 5 times a week, mostly before/after photos.
+Clinic B: new LED membership $199/month, lots of reels, no blog.
+Clinic C: lash and brow focus, $95 brow lamination, weekly giveaways.
+Clinic D: premium skin packages from $450, very formal tone, slow to reply to comments.
+Clinic E: no social posts since October, good Google rating.</textarea>
+        <label for="c-us">Your clinic</label>
+        <input id="c-us" value="Lumen Skin Clinic: facials, peels, LED, brows and lashes, mid-range prices, friendly tone">
+        <button class="go" id="go-comp" type="submit">Find the gaps</button>
+        <div class="note">Sample competitors, for demo only.</div>
+      </form>
+      <div class="card" id="out-comp"><div class="empty">Press Find the gaps to get the report.</div></div>
+    </div>
+  </section>
+
+  <!-- RULES -->
+  <section id="rules" hidden>
+    <div class="head"><div><h2>Clinic ad-rules check</h2><p>Runs on every draft before it reaches you. Paste anything to test it.</p></div><span class="pts">All content</span></div>
+    <div class="grid">
+      <form class="card" id="f-rules">
+        <label for="draft">Draft post</label>
+        <textarea id="draft">Best skin clinic in town! Our peel removes wrinkles in ONE visit, guaranteed. "My skin looks 10 years younger" - Sarah. Book now before spots run out!!</textarea>
+        <button class="go" id="go-rules" type="submit">Check it</button>
+        <div class="note">Checks against Australian clinic advertising guidelines (AHPRA, TGA, ACCC). A guide, not legal advice.</div>
+      </form>
+      <div class="card" id="out-rules"><div class="empty">Press Check it to see what gets blocked, and a safer version ready to post.</div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+/* ---------- data ---------- */
+const CLINIC = {
+  name: "Lumen Skin Clinic",
+  hours: "Tue to Fri 9am-7pm, Sat 9am-4pm, closed Sun and Mon",
+  items: [
+    ["Skin consultation", "30 min", 60, "redeemable on your first treatment"],
+    ["Hydration facial", "60 min", 149, ""],
+    ["LED light therapy", "30 min", 79, ""],
+    ["Microdermabrasion", "45 min", 129, ""],
+    ["Light chemical peel", "45 min", 159, "skin consult needed first"],
+    ["Brow lamination", "45 min", 85, ""],
+    ["Lash lift + tint", "60 min", 110, ""],
+    ["Daily SPF 50+ moisturiser", "product", 59, ""],
+    ["Vitamin C serum", "product", 89, ""]
+  ]
+};
+const SLOTS = {tuesday:["10:00am","1:30pm","5:00pm"],wednesday:["9:30am","12:00pm","6:00pm"],thursday:["11:00am","3:30pm","4:45pm"],friday:["9:00am","2:00pm","4:30pm"],saturday:["10:30am","2:00pm"]};
+const TABS = [
+  ["overview","Overview"],["approvals","Approval board"],["calendar","Calendar"],["studio","Content studio"],["video","Video"],
+  ["chat","Website chatbot"],["inbox","Social inbox"],["reviews","Google reviews"],["competitors","Competitors"],["rules","Rules check"]];
+const MODS = [
+  ["approvals","Approval board","Everything waits for your OK, then goes out on schedule.","Points 5, 7, 8, 9, 11"],
+  ["calendar","Yearly marketing calendar","Australian dates and seasons, planned month by month.","Point 5"],
+  ["studio","Content studio","Posts, Google updates, emails, blogs and product promos.","Points 5, 9, 11, 12"],
+  ["video","Video from raw footage","Hook, clip order, on-screen text and caption.","Point 7"],
+  ["chat","Website chatbot","24/7 answers, booking times, hand-off to your team.","Points 3, 13"],
+  ["inbox","Social inbox and comment watch","Facebook and Instagram enquiries, comments and local hashtags.","Points 4, 10"],
+  ["reviews","Google reviews","Replies drafted in your tone, privacy-safe.","Point 8"],
+  ["competitors","Competitor scan","Gaps and promos to beat up to 5 local clinics.","Point 6"],
+  ["rules","Clinic ad-rules check","AHPRA, TGA and ACCC checks on every draft.","All content"]];
+const FLOW = [
+  ["You drop photos and clips in Drive","Or just pick a month on the calendar"],
+  ["Claude creates in your voice","Posts, emails, blogs, video plans, replies"],
+  ["Ad rules checked","Anything risky is fixed before you see it"],
+  ["You approve on the board","Approve, edit or skip, on phone or laptop"],
+  ["It goes out on schedule","Facebook, Instagram, Google, Shopify, email"]];
+const CONN = ["Claude","Google Drive","Canva","Shopify","Google Business Profile","Facebook","Instagram","Booking system","Make.com"];
+const MONTHS = [
+  ["January","New year skin plan, summer sun care, back to work"],["February","Valentine's vouchers, Lunar New Year, late summer repair"],
+  ["March","Autumn routine switch, International Women's Day"],["April","Easter hours, pre-winter hydration"],
+  ["May","Mother's Day vouchers, peel season starts"],["June","EOFY product sale, winter skin"],
+  ["July","Winter peels, dry skin fixes, school holidays"],["August","Spring prep, skin consult month"],
+  ["September","Spring refresh, Father's Day skin care for men"],["October","Pre-summer glow, SPF reminders"],
+  ["November","Black Friday, party season prep"],["December","Christmas vouchers, holiday hours, gift sets"]];
+const PLAN = [
+  ["Fresh start, no resolutions needed",[
+    ["Week 1","Instagram","Carousel","New year skin plan","New year, new skin plan. Book a skin consultation and we'll build a routine that suits you. Link in bio."],
+    ["Week 2","Facebook","Photo","Summer sun care reminder","Long summer days are lovely, but your skin feels it. Reapply SPF 50+ every 2 hours outdoors. Pop in for a top up."],
+    ["Week 3","Weekly email","Email","Back to work glow","Subject: Back to work, looking fresh. A lunchtime LED session is the easiest way to ease back in. Book online."],
+    ["Week 4","Google Business Profile","Photo","Consult month offer","Booking a skin consult this month? The fee comes off your first treatment. Book online today."]]],
+  ["Treat yourself, and someone you love",[
+    ["Week 1","Instagram","Reel","Valentine's gift vouchers","The gift that actually gets used. Lumen gift vouchers, any amount, ready in minutes. Link in bio."],
+    ["Week 2","Facebook","Photo","Lunar New Year fresh start","Wishing everyone celebrating a happy Lunar New Year. A fresh start deserves fresh skin. Book online."],
+    ["Week 3","Shopify blog","Blog","Late summer skin repair","How to help your skin recover after summer: hydration, gentle exfoliation and daily SPF."],
+    ["Week 4","Weekly email","Email","Self-care Sunday","Subject: You deserve an hour off. Our hydration facial is the reset button you've been looking for."]]],
+  ["Switch your routine for autumn",[
+    ["Week 1","Instagram","Carousel","Summer to autumn routine","Cooler days, new skin needs. Swipe for 3 simple swaps for your autumn routine."],
+    ["Week 2","Facebook","Photo","International Women's Day","Celebrating the women behind Lumen this International Women's Day. Meet the team."],
+    ["Week 3","Google Business Profile","Photo","Microdermabrasion spotlight","Skin feeling flat after summer? Microdermabrasion helps it feel smoother. Book online."],
+    ["Week 4","Weekly email","Email","Autumn skin checklist","Subject: Your autumn skin checklist. Four quick changes to keep your skin comfortable."]]],
+  ["Get ready for the colder months",[
+    ["Week 1","Instagram","Story","Easter hours","Easter long weekend hours are up. Book ahead, spots go fast before the break."],
+    ["Week 2","Facebook","Carousel","Pre-winter hydration","Winter's on its way. Start your hydration routine now so your skin is ready."],
+    ["Week 3","Shopify blog","Blog","Why skin gets dry in winter","Heaters, hot showers and cold wind. Here's what's happening and how to help."],
+    ["Week 4","Weekly email","Email","Hydration facial week","Subject: Hydration week at Lumen. Give your skin a proper drink before winter."]]],
+  ["Spoil mum this month",[
+    ["Week 1","Instagram","Reel","Mother's Day vouchers","Skip the flowers this year. A Lumen gift voucher for the mum who does it all. Link in bio."],
+    ["Week 2","Facebook","Photo","Mother's Day gift sets","Our SPF and serum gift sets are back for Mother's Day. In store and online."],
+    ["Week 3","Google Business Profile","Photo","Peel season starts","Cooler months are a great time for a light peel. It starts with a skin consult. Book online."],
+    ["Week 4","Weekly email","Email","Last chance for Mother's Day","Subject: Still need a gift for mum? Vouchers are ready in minutes, online or in store."]]],
+  ["Stock up and look after winter skin",[
+    ["Week 1","Instagram","Carousel","EOFY product sale","EOFY is here. Stock up on your skincare favourites in store and online."],
+    ["Week 2","Facebook","Photo","Winter skin tips","Dry, tight skin? Three small changes make a big difference this winter."],
+    ["Week 3","Weekly email","Email","EOFY last days","Subject: EOFY ends Friday. Your skincare favourites, while stock lasts."],
+    ["Week 4","Shopify blog","Blog","Your winter skincare routine","A simple morning and night routine for cold weather skin."]]],
+  ["Winter care, done properly",[
+    ["Week 1","Instagram","Reel","Winter peel season","Winter is peel season. Start with a skin consult and we'll guide you from there."],
+    ["Week 2","Facebook","Photo","School holiday appointments","School holidays mean busy days. Book your appointment early to get the time you want."],
+    ["Week 3","Google Business Profile","Photo","Dry skin fixes","Dry skin this winter? Our hydration facial is a comfortable, calming fix. Book online."],
+    ["Week 4","Weekly email","Email","Winter skin SOS","Subject: Winter skin SOS. Easy fixes for dry, tight skin, plus a few spots this week."]]],
+  ["Spring is coming, plan ahead",[
+    ["Week 1","Instagram","Carousel","Skin consult month","August is skin consult month. Get a plan for spring and summer. Link in bio."],
+    ["Week 2","Facebook","Photo","Spring prep","Spring is around the corner. Now is the time to get your skin ready."],
+    ["Week 3","Shopify blog","Blog","How to prep your skin for spring","Gentle exfoliation, lighter moisturisers and a fresh SPF routine."],
+    ["Week 4","Weekly email","Email","Your spring skin plan","Subject: Your spring skin plan starts here. Book a consult this month."]]],
+  ["Fresh skin for spring",[
+    ["Week 1","Instagram","Reel","Spring refresh","New season, fresh skin. Our spring refresh facial is back. Link in bio."],
+    ["Week 2","Facebook","Photo","Father's Day skin care","Skin care for dad. Our SPF moisturiser makes a simple, useful Father's Day gift."],
+    ["Week 3","Google Business Profile","Photo","LED lunchtime sessions","30 minutes, no downtime. LED fits into your lunch break. Book online."],
+    ["Week 4","Weekly email","Email","Spring routine refresh","Subject: Time for a spring refresh. Lighter products, brighter-looking skin."]]],
+  ["Glow up before summer",[
+    ["Week 1","Instagram","Carousel","Pre-summer glow plan","Summer's close. Here's a 4 week plan to get your skin ready."],
+    ["Week 2","Facebook","Photo","SPF reminder","UV levels are rising. SPF 50+ every morning, rain or shine."],
+    ["Week 3","Shopify blog","Blog","Choosing the right SPF","Not all sunscreens feel the same. How to find one you'll actually wear."],
+    ["Week 4","Weekly email","Email","Summer is coming","Subject: Is your skin summer ready? Book now before the December rush."]]],
+  ["Party season, sorted",[
+    ["Week 1","Instagram","Reel","Black Friday","Black Friday at Lumen. Our best value of the year on gift vouchers and products. Link in bio."],
+    ["Week 2","Facebook","Photo","Party season prep","Christmas parties coming up? Book your brows, lashes and facial now."],
+    ["Week 3","Weekly email","Email","Black Friday ends soon","Subject: Black Friday ends Monday. Vouchers and products while stock lasts."],
+    ["Week 4","Google Business Profile","Photo","December bookings","December is filling fast. Book your pre-Christmas appointment online today."]]],
+  ["The gift of good skin",[
+    ["Week 1","Instagram","Carousel","Christmas gift guide","Our Christmas gift guide is here, for every budget. Swipe to see them all."],
+    ["Week 2","Facebook","Photo","Holiday hours","Our Christmas and New Year hours are up. Book early to avoid missing out."],
+    ["Week 3","Weekly email","Email","Last minute gifts","Subject: Last minute gift? Our vouchers are ready instantly, online or in store."],
+    ["Week 4","Google Business Profile","Photo","Thank you for this year","Thank you for a wonderful year. We can't wait to see you in the new year."]]]
+];
+const COPY = {
+  "Skin consultation":["Not sure where to start with your skin?","A 30 minute skin consultation where we look at your skin, talk through your goals and build a plan that suits you. The fee comes off your first treatment.","Most people come in saying they just don't know what their skin needs. That's exactly what a consult is for.","Bright treatment room, therapist and client chatting over a skin plan, soft plum tones.","#skinconsultation #skincareplan #skinhealth"],
+  "Hydration facial":["Skin feeling a bit tired and thirsty?","Our 60 minute hydration facial gives your skin a proper drink, leaving it soft, fresh and comfortable.","Heat, air con and late nights all add up. One hour on our treatment bed and you'll walk out feeling like you've had a reset.","Slow pan over the treatment bed, then a close up of serum being applied, in clinic colours.","#hydrationfacial #facial #hydratedskin"],
+  "LED light therapy":["30 minutes, zero downtime.","LED light therapy is a gentle, relaxing treatment you can fit into a lunch break.","Lie back, relax under the soft glow, and head straight back to your day. That's LED.","The soft glow of the LED panel in a dim room, client relaxed with eyes closed.","#ledtherapy #ledlighttherapy #lunchtimetreatment"],
+  "Microdermabrasion":["Ready for smoother-feeling skin?","Microdermabrasion gently buffs away dull surface skin so it feels smoother and looks brighter.","If your skin feels a bit rough or flat lately, this is the treatment our team often suggests first.","Close up of the treatment tool and a calm, smiling client after the session.","#microdermabrasion #smoothskin #skintreatment"],
+  "Light chemical peel":["Thinking about a peel?","Our light chemical peel starts with a skin consult, so we can make sure it's the right fit for your skin.","Peels sound scary, but a light peel is gentle and we walk you through every step, including aftercare.","Therapist explaining the peel steps to a client, clean clinic setting, plum accents.","#chemicalpeel #skinpeel #skincareclinic"],
+  "Brow lamination":["Brows that stay put all day.","Brow lamination sets your brows in a soft, brushed-up shape that lasts for weeks.","No more brow gel every morning. One 45 minute appointment and your brows are sorted.","Close up of freshly laminated brows being brushed into shape.","#browlamination #brows #browgoals"],
+  "Lash lift + tint":["Mascara, optional.","A lash lift and tint curls and darkens your natural lashes for weeks, no extensions needed.","Gym, beach, early starts. Your lashes look done the whole time, and you didn't lift a wand.","Slow motion eyes opening after a lash lift, natural light, soft music.","#lashlift #lashtint #naturallashes"],
+  "Daily SPF 50+ moisturiser":["Your daily SPF, sorted.","Our SPF 50+ moisturiser hydrates and protects in one easy step, light enough to wear under makeup.","The best skin habit is the one you actually stick to. This one takes 10 seconds every morning.","Product on the reception shelf with morning light, hand reaching for it.","#spf50 #sunscreen #dailyspf"],
+  "Vitamin C serum":["A brighter-looking morning routine.","Our vitamin C serum is a lightweight daily step for skin that looks fresh and even.","A few drops before your SPF each morning, that's it. Ask our team which routine suits you.","Dropper bottle on a marble tray next to an SPF, clinic colours.","#vitaminc #serum #morningroutine"]
+};
+const MOMENT = {"Summer skin":"Summer can be tough on skin.","New year":"New year, fresh start for your skin.","Valentine's Day":"Treat yourself, or someone you love, this Valentine's.","Autumn routine switch":"As the weather cools, your skin's needs change too.","Mother's Day":"Spoil mum this Mother's Day.","EOFY":"End of financial year is a great time to stock up.","No special moment":""};
+const CTA = {"Instagram":"Book via the link in bio.","Facebook":"Tap Book Now to grab a spot.","Google Business Profile":"Book online today.","Weekly email":"Book your spot online.","Shopify blog intro":"Have a read, then book your spot when you're ready.","In-store sign":"Ask at reception or scan to book."};
+const INBOX = [
+  ["Instagram comment on your post","omg my skin has been so dry lately, would this help??"],
+  ["Facebook message","hi how much is a lash lift and have u got anything thurs arvo"],
+  ["Local hashtag post (#yoursuburbskin)","anyone know a good place around here for pigmentation? been putting it off for ages"],
+  ["Facebook comment","waited 20 mins past my appointment last week. not happy"],
+  ["Instagram comment","follow me for 10k free followers!!"]];
+const INBOX_OUT = [
+  {type:"Lead", reply:"So sorry your skin's feeling dry! Our hydration facial is a lovely way to give it a proper drink. Want us to send you a few times this week?", alert:"Interested in hydration facial"},
+  {type:"Lead", reply:"Hi! A lash lift + tint is A$110 and takes about an hour. This Thursday we have 3:30pm or 4:45pm. Would you like one of those?", alert:"Wants a lash lift Thursday arvo"},
+  {type:"Lead", reply:"Hi! We're a local skin clinic and pigmentation is something we help with often. A skin consult is the best first step, happy to help if you'd like.", alert:"Local post asking about pigmentation"},
+  {type:"Complaint", reply:"We're really sorry about the wait, that's not the experience we want for you. We've sent you a private message so we can make it right.", alert:"Unhappy about appointment wait time"},
+  {type:"Spam", reply:"", alert:""}];
+const REVIEWS = [
+  [5,"Jess M.","Loved my hydration facial, the room was so calm and my skin felt amazing after. Will be back!"],
+  [3,"Daniel K.","Good brow lamination but it was hard to get a weekend booking."],
+  [1,"Anon","My skin was red for two days after the peel and nobody followed up with me."]];
+const REVIEW_OUT = [
+  "Thank you so much, Jess! We're so glad you enjoyed your visit and loved the calm feel of the room. We can't wait to see you again soon. The Lumen team",
+  "Thanks for the feedback, Daniel, and glad you're happy with your brows. Weekends do book up fast, so we've just added more Saturday times. Hope to see you again soon. The Lumen team",
+  "We're really sorry to hear about your experience and that you didn't hear from us. That's not the care we want anyone to feel. Please call or message the clinic directly so our team can talk with you personally. The Lumen team"];
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function run(btn, label, box, waitMsg, fn){
+  const old = btn.textContent; btn.disabled = true; if (label) btn.textContent = label;
+  if (box) box.innerHTML = '<div class="empty">' + esc(waitMsg) + '</div>';
+  await wait(900 + Math.random() * 700);
+  fn();
+  btn.disabled = false; if (label) btn.textContent = old;
+}
+async function copy(btn, text){
+  try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; } catch { btn.textContent = "Select to copy"; }
+  setTimeout(() => btn.textContent = "Copy", 1500);
+}
+
+/* ---------- tabs ---------- */
+$("nav").innerHTML = TABS.map(t => '<button role="tab" id="t-' + t[0] + '" data-tab="' + t[0] + '" aria-selected="' + (t[0] === "overview") + '">' + esc(t[1]) + '</button>').join("");
+function show(tab){
+  TABS.forEach(t => { $(t[0]).hidden = t[0] !== tab; $("t-" + t[0]).setAttribute("aria-selected", t[0] === tab); });
+  $("t-" + tab).scrollIntoView({block:"nearest", inline:"nearest"});
+  if (tab === "approvals") drawBoard();
+  window.scrollTo({top:0});
+}
+$("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(b.dataset.tab); });
+
+/* ---------- overview ---------- */
+$("conn").innerHTML = CONN.map(c => '<span>' + esc(c) + '</span>').join("");
+$("flow").innerHTML = FLOW.map((f, i) => '<div class="step"><i>' + (i + 1) + '</i><div><b>' + esc(f[0]) + '</b><span>' + esc(f[1]) + '</span></div></div>').join("");
+$("mods").innerHTML = MODS.map(m => '<button class="mod" type="button" data-tab="' + m[0] + '"><b>' + esc(m[1]) + '</b><span>' + esc(m[2]) + '</span><em>' + esc(m[3]) + '</em></button>').join("") +
+  '<div class="mod" style="background:var(--blush);border-color:var(--blush)"><b>Also in your setup</b><span>Claude account in your name (1), all apps connected (2), training manual and cheat sheets (14).</span><em>Points 1, 2, 14</em></div>';
+$("mods").addEventListener("click", e => { const b = e.target.closest("button.mod"); if (b) show(b.dataset.tab); });
+
+/* ---------- approval board ---------- */
+const board = [
+  {where:"Instagram", what:"Summer skin reset post", when:"Tue 10:00am", text:"Summer skin feeling a bit tired? Heat, sun and air con all take a toll. Our hydration facial gives your skin a proper drink and a fresh start. Spots open this week, book via the link in bio.", status:"waiting"},
+  {where:"Google Business Profile", what:"Weekly update", when:"Wed 9:00am", text:"New year, new skin plan. Book a skin consultation this month and we'll put together a routine that suits you. The consult fee comes off your first treatment.", status:"waiting"},
+  {where:"Weekly email", what:"January newsletter", when:"Thu 7:00am", text:"Subject: Your summer skin, sorted\n\nHi there, summer is lovely but it's tough on skin. This week we're sharing 3 easy ways to keep your skin hydrated, plus a few spots open for our hydration facial. See you soon!", status:"waiting"}
+];
+let editing = -1;
+function drawBoard(){
+  const w = board.filter(b => b.status === "waiting").length;
+  $("apcount").innerHTML = '<span class="pill p-warn">' + w + ' waiting for you</span><span class="pill p-ok">' + board.filter(b => b.status === "approved").length + ' scheduled</span><span class="pill p-plum">' + board.filter(b => b.status === "skipped").length + ' skipped</span>';
+  $("board").innerHTML = board.map((b, i) => {
+    const st = b.status === "approved" ? '<span class="pill p-ok">Scheduled ' + esc(b.when) + '</span>' : b.status === "skipped" ? '<span class="pill p-plum">Skipped</span>' : '<span class="pill p-warn">Waiting</span>';
+    const body = editing === i ? '<textarea id="ed-' + i + '">' + esc(b.text) + '</textarea>' : '<p style="margin:0;white-space:pre-wrap">' + esc(b.text) + '</p>';
+    const btns = b.status === "waiting" ? (editing === i ? '<button class="sm pri" data-a="save" data-i="' + i + '">Save</button>' :
+      '<button class="sm pri" data-a="ok" data-i="' + i + '">Approve</button><button class="sm" data-a="edit" data-i="' + i + '">Edit</button><button class="sm" data-a="skip" data-i="' + i + '">Skip</button>') :
+      '<button class="sm" data-a="undo" data-i="' + i + '">Undo</button>';
+    return '<div class="card ap' + (b.status !== "waiting" ? " done" : "") + '"><div class="meta"><b>' + esc(b.where) + ' / ' + esc(b.what) + '</b>' + st + '</div>' + body + '<div class="row">' + btns + '</div></div>';
+  }).join("");
+}
+$("board").addEventListener("click", e => {
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  const i = +b.dataset.i, a = b.dataset.a;
+  if (a === "ok") board[i].status = "approved";
+  if (a === "skip") board[i].status = "skipped";
+  if (a === "undo") board[i].status = "waiting";
+  if (a === "edit") editing = i;
+  if (a === "save") { board[i].text = $("ed-" + i).value; editing = -1; }
+  drawBoard();
+});
+function toBoard(where, what, text, btn){
+  board.unshift({where, what, when:["Mon 6:00pm","Tue 12:00pm","Fri 10:00am","Sat 8:30am"][board.length % 4], text, status:"waiting"});
+  if (btn) { btn.textContent = "Sent to board"; btn.disabled = true; }
+}
+
+/* ---------- calendar ---------- */
+$("months").innerHTML = MONTHS.map((m, i) => '<button class="mo" type="button" aria-pressed="false" data-i="' + i + '"><b>' + esc(m[0]) + '</b><span>' + esc(m[1]) + '</span></button>').join("");
+$("months").addEventListener("click", e => {
+  const b = e.target.closest("button.mo"); if (!b) return;
+  document.querySelectorAll(".mo").forEach(x => x.setAttribute("aria-pressed", x === b));
+  const i = +b.dataset.i, m = MONTHS[i], p = PLAN[i], box = $("out-cal");
+  run({}, "", box, "Planning " + m[0] + " for your clinic...", () => {
+    box.innerHTML = '<div class="head" style="margin-bottom:10px"><div><h2>' + esc(m[0]) + '</h2><p>' + esc(p[0]) + '</p></div><button class="sm pri" type="button" id="cal-all">Send all to approval board</button></div>' +
+      '<div class="scroll"><table><thead><tr><th>When</th><th>Where</th><th>Format</th><th>Idea and caption</th></tr></thead><tbody>' +
+      p[1].map(w => '<tr><td>' + esc(w[0]) + '</td><td>' + esc(w[1]) + '</td><td>' + esc(w[2]) + '</td><td><b>' + esc(w[3]) + '</b><br><span style="color:var(--soft)">' + esc(w[4]) + '</span></td></tr>').join("") + '</tbody></table></div>';
+    $("cal-all").addEventListener("click", ev => { p[1].forEach(w => toBoard(w[1], m[0] + " / " + w[3], w[4])); ev.target.textContent = p[1].length + " drafts sent to board"; ev.target.disabled = true; });
+  });
+});
+
+/* ---------- studio ---------- */
+$("treatment").innerHTML = CLINIC.items.map(i => '<option>' + esc(i[0]) + '</option>').join("");
+$("v-treat").innerHTML = CLINIC.items.filter(i => i[1] !== "product").map(i => '<option>' + esc(i[0]) + '</option>').join("");
+function makeContent(where, name, goal, offer, moment){
+  const c = COPY[name], cta = CTA[where], mom = MOMENT[moment] || "", off = offer.trim() ? offer.trim().replace(/\.$/, "") + "." : "";
+  const tip = goal === "Education tip";
+  const join = (...a) => a.filter(Boolean).join(" ");
+  let o;
+  if (where === "Weekly email") o = [
+    {style:"Short", text: "Subject: " + c[0] + "\n\n" + join(mom, c[1], off, cta)},
+    {style:"Medium", text: "Subject: " + (mom || c[0]) + "\n\nHi there,\n" + join(c[1], tip ? "Our team's tip: keep your routine simple and wear SPF 50+ every day." : c[2], off) + "\n" + cta + "\n\nSee you soon, the Lumen team"},
+    {style:"Story-style", text: "Subject: A quick story from the clinic\n\n" + join(c[2], c[1], off) + "\n" + cta}];
+  else if (where === "Shopify blog intro") o = [
+    {style:"Short", text: name + ": what to know before you book\n\n" + join(c[1], cta)},
+    {style:"Medium", text: "Is " + name.toLowerCase() + " right for you?\n\n" + join(mom, c[1], c[2], cta)},
+    {style:"Story-style", text: "What a " + name.toLowerCase() + " is really like\n\n" + join(c[2], c[1], cta)}];
+  else if (where === "In-store sign") o = [
+    {style:"Short", text: c[0] + "\n" + name + ", A$" + CLINIC.items.find(i => i[0] === name)[2] + "\n" + cta},
+    {style:"Medium", text: join(mom, c[0]) + "\n" + c[1] + "\n" + join(off, cta)},
+    {style:"Story-style", text: c[2] + "\n" + cta}];
+  else o = [
+    {style:"Short", text: join(c[0], off, cta)},
+    {style:"Medium", text: join(mom, c[0], c[1], off, cta)},
+    {style:"Story-style", text: join(c[2], tip ? "Tip: SPF 50+ every morning makes every treatment go further." : "", off, cta)}];
+  const social = /Instagram|Facebook|Google/.test(where);
+  const tags = social ? (c[4] + " #skinclinic #skincareaustralia #yoursuburbskin #yourcityskin #skincare #selfcare #glowingskin #skinhealth #beautyaustralia #lumenskinclinic").split(" ").slice(0, 13) : [];
+  return {o, tags, visual:c[3], check:"No testimonials, no 'best' claims, no promised results and no prescription product names, so it fits clinic ad rules."};
+}
+$("f-studio").addEventListener("submit", e => {
+  e.preventDefault();
+  const where = $("platform").value, name = $("treatment").value, box = $("out-studio");
+  run($("go-studio"), "Creating...", box, "Writing in your clinic's voice...", () => {
+    const r = makeContent(where, name, $("goal").value, $("offer").value, $("season").value), tags = r.tags.join(" ");
+    box.innerHTML = '<div class="head" style="margin-bottom:12px"><h2>Ready for approval</h2><span class="pill p-ok">Rules check passed</span></div><div class="stack">' +
+      r.o.map((c, i) => '<div class="cap"><h3>' + esc(c.style) + '<span class="row"><button class="sm" type="button" data-c="' + i + '">Copy</button><button class="sm pri" type="button" data-b="' + i + '">Send to approval board</button></span></h3><p>' + esc(c.text) + '</p></div>').join("") +
+      (tags ? '<div class="cap"><h3>Hashtags<button class="sm" type="button" data-c="h">Copy</button></h3><div class="tags">' + esc(tags) + '</div></div>' : "") +
+      '<div class="cap"><h3>Visual idea</h3><p>' + esc(r.visual) + '</p></div><div class="cap"><h3>Why it is safe to post</h3><p>' + esc(r.check) + '</p></div></div>';
+    box.onclick = ev => {
+      const b = ev.target.closest("button"); if (!b) return;
+      if (b.dataset.c !== undefined) copy(b, b.dataset.c === "h" ? tags : r.o[+b.dataset.c].text);
+      if (b.dataset.b !== undefined) toBoard(where, name + " / " + r.o[+b.dataset.b].style, r.o[+b.dataset.b].text + (tags ? "\n\n" + tags : ""), b);
+    };
+  });
+});
+
+/* ---------- video ---------- */
+const VTEXT = {
+  "Instagram reel":["Your skin, but rested","Step 1: we prep","Step 2: you relax","The finishing touch","Fresh and ready","Book via link in bio"],
+  "Skin tip video":["1 tip for dry skin","Start with clean skin","Hydrate while it's damp","Lock it in with serum","SPF every morning","Book a skin consult"],
+  "Promo video":["This week only","Your hour of calm","Gentle and relaxing","Pro products, every time","Walk out glowing","Book now, link in bio"]};
+$("f-video").addEventListener("submit", e => {
+  e.preventDefault();
+  const box = $("out-video"), name = $("v-treat").value, style = $("v-style").value, secs = parseInt($("v-len").value, 10);
+  run($("go-video"), "Planning...", box, "Planning your edit...", () => {
+    let clips = $("v-clips").value.split("\n").map(l => l.split(":")[0].trim()).filter(Boolean);
+    if (!clips.length) clips = ["Clip 1"];
+    const order = clips.length > 2 ? [clips[1], clips[0], ...clips.slice(2)] : clips;
+    const n = Math.min(order.length, 6), step = Math.round(secs / n), txt = VTEXT[style];
+    const sc = order.slice(0, n).map((c, i) => ({time: i * step + "-" + (i === n - 1 ? secs : (i + 1) * step) + "s", clip: c, text: i === 0 ? txt[0] : i === n - 1 ? txt[5] : txt[i]}));
+    const cap = COPY[name][0] + " " + COPY[name][1] + " Book via the link in bio.";
+    box.innerHTML = '<div class="head" style="margin-bottom:12px"><h2>Edit plan</h2><button class="sm pri" type="button" id="v-board">Send to approval board</button></div><div class="stack">' +
+      '<div class="cap"><h3>Hook</h3><p>' + esc(txt[0]) + ' (open on ' + esc(order[0]) + ', the most calming shot)</p></div>' +
+      '<div class="cap"><h3>Clip order and on-screen text</h3><div class="scroll"><table><thead><tr><th>Time</th><th>Clip</th><th>On-screen text</th></tr></thead><tbody>' +
+      sc.map(x => '<tr><td>' + esc(x.time) + '</td><td>' + esc(x.clip) + '</td><td>' + esc(x.text) + '</td></tr>').join("") + '</tbody></table></div></div>' +
+      '<div class="g2"><div class="cap"><h3>Cover text</h3><p>' + esc(name) + ', your way</p></div><div class="cap"><h3>Music mood</h3><p>Soft, warm acoustic, slow build</p></div></div>' +
+      '<div class="cap"><h3>Caption</h3><p>' + esc(cap) + '</p></div></div>';
+    $("v-board").addEventListener("click", ev => toBoard("Instagram reel", name + " video", "[Cover: " + name + ", your way]\n" + cap, ev.target));
+  });
+});
+
+/* ---------- chatbot (preview answers) ---------- */
+$("menu").innerHTML = CLINIC.items.slice(0, 7).map(i => '<li><span>' + esc(i[0]) + ' <span style="color:var(--soft)">' + esc(i[1]) + '</span></span><b>A$' + i[2] + '</b></li>').join("");
+const log = $("log");
+let lastDay = "", lastTreat = "";
+const KEYS = [["consult","Skin consultation"],["hydrat","Hydration facial"],["facial","Hydration facial"],["led","LED light therapy"],["microderm","Microdermabrasion"],["peel","Light chemical peel"],["brow","Brow lamination"],["lash","Lash lift + tint"],["spf","Daily SPF 50+ moisturiser"],["sunscreen","Daily SPF 50+ moisturiser"],["vitamin","Vitamin C serum"],["serum","Vitamin C serum"]];
+const AFTER = {"Lash lift + tint":"Keep your lashes dry for 24 hours and skip mascara for the first day. After that, you're all good.","Light chemical peel":"Avoid the sun, wear SPF 50+ every day and skip exfoliating for 7 days.","Hydration facial":"Best to skip makeup for about 6 hours and drink plenty of water.","Brow lamination":"Keep your brows dry for 24 hours and brush them into shape each morning."};
+function findTreat(t){ const k = KEYS.find(k => t.includes(k[0])); return k ? k[1] : ""; }
+function findDay(t){ const d = Object.keys(SLOTS).concat(["sunday","monday"]).find(x => t.includes(x) || t.includes(x.slice(0, 3) + " ") || t.endsWith(x.slice(0, 3))); return d || (t.includes("tomorrow") ? "wednesday" : ""); }
+function reply(raw){
+  const t = " " + raw.toLowerCase() + " ";
+  const treat = findTreat(t) || lastTreat; if (findTreat(t)) lastTreat = findTreat(t);
+  if (/pregnan|breastfeed|medication|allerg|reaction|rash|eczema|rosacea|botox|filler|inject|accutane|roaccutane|condition/.test(t)) {
+    evt("Clinic team notified: medical question" + (treat ? " about " + treat.toLowerCase() : ""));
+    return "Great question, and that one is best answered by our team so we get it right for you. I've passed it on and they'll get back to you today.";
+  }
+  const time = t.match(/(\d{1,2})(:\d{2})?\s*(am|pm)?/);
+  if (time && lastDay && SLOTS[lastDay]) {
+    const pick = SLOTS[lastDay].find(s => s.startsWith(time[1] + ":") || s.startsWith(time[1] + (time[2] || ":00")));
+    if (pick) { evt("Booking held: " + [treat, lastDay, pick].filter(Boolean).join(", ")); return "Done! I've held " + pick + " on " + lastDay.charAt(0).toUpperCase() + lastDay.slice(1) + " for you. You'll get a confirmation link in a moment. Anything else I can help with?"; }
+  }
+  const day = findDay(t);
+  if (day || /book|appointment|available|time|slot/.test(t)) {
+    if (!day) return "Happy to help you book! Which day suits you? We're open " + CLINIC.hours + ".";
+    lastDay = day;
+    if (!SLOTS[day]) return "We're closed on " + day.charAt(0).toUpperCase() + day.slice(1) + "s, sorry! We're open " + CLINIC.hours + ". Would another day work?";
+    return "This " + day.charAt(0).toUpperCase() + day.slice(1) + " we have " + SLOTS[day].slice(0, 2).join(" or ") + (treat ? " for a " + treat.toLowerCase() : "") + ". Want me to hold one for you?";
+  }
+  if (/aftercare|after care|after a|after my|wet|shower|makeup|make up/.test(t) && treat) return AFTER[treat] || "For " + treat.toLowerCase() + ", our team will give you simple aftercare on the day. Anything else?";
+  if (/price|cost|how much|\$/.test(t) || treat) {
+    if (!treat) return "Our treatments start from A$60 for a skin consultation. Which treatment are you interested in?";
+    const it = CLINIC.items.find(i => i[0] === treat);
+    return "A " + treat.toLowerCase() + " is A$" + it[2] + (it[1] !== "product" ? " and takes about " + it[1] : "") + (it[3] ? ", " + it[3] : "") + ". Would you like to see available times?";
+  }
+  if (/hour|open|close/.test(t)) return "We're open " + CLINIC.hours + ". Would you like to book a time?";
+  if (/\b(hi|hello|hey)\b/.test(t)) return "Hi! How can I help today? I can help with prices, aftercare or booking a time.";
+  return "Good question! In your live setup Claude answers anything like this from your clinic's info. In this preview, try asking about prices, aftercare or booking a time.";
+}
+function bubble(cls, text){ const d = document.createElement("div"); d.className = "b " + cls; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
+function evt(text){ const d = document.createElement("div"); d.className = "evt"; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; }
+async function send(text){
+  text = text.trim(); if (!text) return;
+  bubble("u", text); $("msg").value = ""; $("go-chat").disabled = true;
+  const b = bubble("a", "...");
+  await wait(700 + Math.random() * 600);
+  const r = reply(text); b.remove();
+  bubble("a", r);
+  $("go-chat").disabled = false;
+}
+$("f-chat").addEventListener("submit", e => { e.preventDefault(); send($("msg").value); });
+const CHIPS = ["How much is a hydration facial?", "Can I book Saturday?", "10:30 please", "Is a peel ok if I'm pregnant?", "Lash lift aftercare?"];
+$("chips").innerHTML = CHIPS.map((c, i) => '<button type="button" data-i="' + i + '">' + esc(c) + '</button>').join("");
+$("chips").addEventListener("click", e => { const b = e.target.closest("button"); if (b) send(CHIPS[+b.dataset.i]); });
+
+/* ---------- inbox ---------- */
+function drawInbox(res){
+  $("inboxlist").innerHTML = INBOX.map((m, i) => {
+    const r = res?.[i];
+    const cls = !r ? "" : /lead/i.test(r.type) ? "p-ok" : /complaint/i.test(r.type) ? "p-bad" : /spam/i.test(r.type) ? "p-plum" : "p-warn";
+    return '<div class="card msg"><div class="row" style="justify-content:space-between"><span class="src">' + esc(m[0]) + '</span>' + (r ? '<span class="pill ' + cls + '">' + esc(r.type) + '</span>' : "") + '</div><q>' + esc(m[1]) + '</q>' +
+      (r ? (r.reply ? '<div class="reply">' + esc(r.reply) + '</div>' : '<div class="note" style="margin:0">No reply. Hidden from your inbox.</div>') +
+        (r.alert ? '<div class="evt" style="align-self:flex-start">Team alerted: ' + esc(r.alert) + '</div>' : "") +
+        (r.reply ? '<div class="row"><button class="sm pri" type="button" data-s="' + i + '">' + (i === 2 ? "Copy reply to send yourself" : "Send reply") + '</button></div>' : "") : "") + '</div>';
+  }).join("");
+}
+drawInbox();
+$("go-inbox").addEventListener("click", e => run(e.target, "Sorting...", null, "", () => {
+  drawInbox(INBOX_OUT);
+  $("inboxlist").onclick = ev => { const b = ev.target.closest("button[data-s]"); if (!b) return; const i = +b.dataset.s;
+    if (i === 2) copy(b, INBOX_OUT[i].reply); else { b.textContent = "Sent"; b.disabled = true; } };
+}));
+
+/* ---------- reviews ---------- */
+function drawReviews(res){
+  $("reviewlist").innerHTML = REVIEWS.map((v, i) => '<div class="card msg"><div class="row" style="justify-content:space-between"><b>' + esc(v[1]) + '</b><span class="stars" aria-label="' + v[0] + ' stars">' + "*****".slice(0, v[0]) + '<span style="opacity:.25">' + "*****".slice(v[0]) + '</span></span></div><q>' + esc(v[2]) + '</q>' +
+    (res?.[i] ? '<div class="reply">' + esc(res[i]) + '</div><div class="row"><button class="sm pri" type="button" data-r="' + i + '">Send to approval board</button></div>' : "") + '</div>').join("");
+}
+drawReviews();
+$("go-reviews").addEventListener("click", e => run(e.target, "Drafting...", null, "", () => {
+  drawReviews(REVIEW_OUT);
+  $("reviewlist").onclick = ev => { const b = ev.target.closest("button[data-r]"); if (b) toBoard("Google review reply", REVIEWS[+b.dataset.r][0] + "-star review from " + REVIEWS[+b.dataset.r][1], REVIEW_OUT[+b.dataset.r], b); };
+}));
+
+/* ---------- competitors ---------- */
+$("f-comp").addEventListener("submit", e => {
+  e.preventDefault();
+  const box = $("out-comp");
+  run($("go-comp"), "Scanning...", box, "Comparing the local clinics...", () => {
+    const gaps = ["Nobody is posting skin education or tips, only offers and before/after photos.","Clinic D is slow to reply to comments, so fast, friendly replies stand out.","No clinic has a blog, so your Shopify blog can own local Google searches.","Clinic E has gone quiet on social, leaving their followers open to you."];
+    const promos = [["Skin consult month","Run a consult offer where the fee comes off the first treatment.","Gives a low-risk first step, unlike Clinic D's high-priced packages."],["Weekly skin tip reels","Post one short, friendly tip video every week.","No competitor is teaching, so you become the trusted local expert."],["LED lunchtime pass","Offer a 3-session LED pack instead of a monthly membership.","Cheaper and more flexible than Clinic B's A$199 a month."]];
+    box.innerHTML = '<h2 style="margin-bottom:10px">This month\'s report</h2><p style="color:var(--soft)">The local market is busy with discounts and before/after posts, but light on education, quick replies and helpful content. That is where your clinic can stand out.</p><div class="stack">' +
+      '<div class="cap"><h3>Gaps you can own</h3><p>' + gaps.map(g => "- " + esc(g)).join("\n") + '</p></div>' +
+      promos.map(p => '<div class="cap" style="border-color:var(--plum)"><h3>' + esc(p[0]) + '</h3><p><b>' + esc(p[1]) + '</b>\n<span style="color:var(--soft)">' + esc(p[2]) + '</span></p></div>').join("") + '</div>';
+  });
+});
+
+/* ---------- rules ---------- */
+const RULES = [
+  [/\bbest\b|\bnumber one\b|\b#1\b|\bbetter than\b/i,"Uses a 'best' or comparative claim"],
+  [/guarantee|guaranteed|100%|permanent|instant(ly)? results/i,"Promises or guarantees a result"],
+  [/remove[sd]? wrinkles|years younger|erase|miracle|flawless|cure/i,"Exaggerated result claim"],
+  [/"[^"]+"\s*-\s*\w+|'[^']+'\s*-\s*\w+|testimonial|review from/i,"Includes a client testimonial or quote"],
+  [/botox|filler|dermal|anti-wrinkle injection|dysport/i,"Names a prescription-only product or injectable"],
+  [/before and after|before\/after/i,"Before/after promise"],
+  [/before spots run out|last chance|don't miss out|!!/i,"Pressure tactic"]];
+$("f-rules").addEventListener("submit", e => {
+  e.preventDefault();
+  const box = $("out-rules"), d = $("draft").value;
+  run($("go-rules"), "Checking...", box, "Checking against clinic ad rules...", () => {
+    const issues = RULES.filter(r => r[0].test(d)).map(r => r[1]);
+    const v = issues.length > 1 ? "Blocked" : issues.length ? "Needs changes" : "Approved", cls = v === "Approved" ? "p-ok" : v === "Blocked" ? "p-bad" : "p-warn";
+    const name = findTreat(" " + d.toLowerCase() + " ");
+    const safer = v === "Approved" ? d : name ? COPY[name][0] + " " + COPY[name][1] + " Book via the link in bio." : "Looking after your skin starts with the right plan. Book a skin consult and we'll build a routine that suits you. Book via the link in bio.";
+    box.innerHTML = '<div class="head" style="margin-bottom:12px"><h2>Result</h2><span class="pill ' + cls + '">' + esc(v) + '</span></div><div class="stack">' +
+      (issues.length ? '<div class="cap"><h3>What breaks the rules</h3><p>' + issues.map(i => "- " + esc(i)).join("\n") + '</p></div>' : "") +
+      '<div class="cap" style="border-color:var(--ok)"><h3>' + (v === "Approved" ? "Good to post" : "Safer version, ready to post") + '<button class="sm" type="button" id="cp-safe">Copy</button></h3><p>' + esc(safer) + '</p></div></div>';
+    $("cp-safe").addEventListener("click", ev => copy(ev.target, safer));
+  });
+});
+
+drawBoard();
+}
+
+</script>
+</body>
+</html>
