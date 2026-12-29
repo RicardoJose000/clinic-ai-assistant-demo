@@ -141,9 +141,10 @@ form.send button{border:0;border-radius:10px;background:var(--plum);color:var(--
 
   <!-- APPROVALS -->
   <section id="approvals" hidden>
-    <div class="head"><div><h2>Approval board</h2><p>Every post, blog, email, video and review reply lands here first. Approve, edit or skip. Approved items go out on schedule.</p></div><span class="pts">Points 5, 7, 8, 9, 11</span></div>
+    <div class="head"><div><h2>Approval board</h2><p>Every post, blog, email, video and review reply lands here first. Approve, edit, reject, or send it back with a quick note and Claude redoes it. Only approved items go out, on schedule.</p></div><span class="pts">Points 5, 7, 8, 9, 11</span></div>
     <div class="row" style="margin-bottom:14px" id="apcount"></div>
     <div class="g2" id="board"></div>
+    <div class="note">Try it: press Redo with a note, pick or type what should change, and a new version comes back for your OK. In your setup, every note is saved to your brand guide, so Claude learns what you like and you reject less over time.</div>
   </section>
 
   <!-- CALENDAR -->
@@ -306,7 +307,7 @@ const FLOW = [
   ["You drop photos and clips in Drive","Or just pick a month on the calendar"],
   ["Claude creates in your voice","Posts, emails, blogs, video plans, replies"],
   ["Ad rules checked","Anything risky is fixed before you see it"],
-  ["You approve on the board","Approve, edit or skip, on phone or laptop"],
+  ["You approve on the board","Approve, edit, redo or reject, on phone or laptop"],
   ["It goes out on schedule","Facebook, Instagram, Google, Shopify, email"]];
 const CONN = ["Claude","Google Drive","Canva","Shopify","Google Business Profile","Facebook","Instagram","Booking system","Make.com"];
 const MONTHS = [
@@ -447,31 +448,82 @@ $("mods").addEventListener("click", e => { const b = e.target.closest("button.mo
 
 /* ---------- approval board ---------- */
 const board = [
-  {where:"Instagram", what:"Summer skin reset post", when:"Tue 10:00am", text:"Summer skin feeling a bit tired? Heat, sun and air con all take a toll. Our hydration facial gives your skin a proper drink and a fresh start. Spots open this week, book via the link in bio.", status:"waiting"},
-  {where:"Google Business Profile", what:"Weekly update", when:"Wed 9:00am", text:"New year, new skin plan. Book a skin consultation this month and we'll put together a routine that suits you. The consult fee comes off your first treatment.", status:"waiting"},
-  {where:"Weekly email", what:"January newsletter", when:"Thu 7:00am", text:"Subject: Your summer skin, sorted\n\nHi there, summer is lovely but it's tough on skin. This week we're sharing 3 easy ways to keep your skin hydrated, plus a few spots open for our hydration facial. See you soon!", status:"waiting"}
+  {where:"Instagram", what:"Summer skin reset post", when:"Tue 10:00am", text:"Summer skin feeling a bit tired? Heat, sun and air con all take a toll. Our hydration facial gives your skin a proper drink and a fresh start. Spots open this week, book via the link in bio.", status:"waiting", alts:{
+    short:"Summer skin feeling tired? Our hydration facial gives it a proper drink. Spots open this week, link in bio.",
+    casual:"Hot days, air con, late nights... your skin's had a big summer! Come lie down for an hour and let our hydration facial do the work. A few spots left this week, link in bio.",
+    angle:"Quick question: when did your skin last get a proper drink? Summer heat and air con dry it out fast. Our hydration facial is the easy fix. Book via the link in bio.",
+    offer:"Summer skin feeling a bit tired? Our hydration facial gives your skin a proper drink and a fresh start. This week only: {offer}. Book via the link in bio."}},
+  {where:"Google Business Profile", what:"Weekly update", when:"Wed 9:00am", text:"New year, new skin plan. Book a skin consultation this month and we'll put together a routine that suits you. The consult fee comes off your first treatment.", status:"waiting", alts:{
+    short:"Book a skin consultation this month and get a routine that suits you. The fee comes off your first treatment.",
+    casual:"Not sure what your skin actually needs? Pop in for a skin consult this month and we'll sort a plan with you. Bonus: the fee comes off your first treatment.",
+    angle:"Too many products and not sure what works? A 30 minute skin consult cuts through the noise. We'll build a simple routine for you, and the fee comes off your first treatment.",
+    offer:"New year, new skin plan. Book a skin consultation this month and we'll put together a routine that suits you. This month only: {offer}."}},
+  {where:"Weekly email", what:"January newsletter", when:"Thu 7:00am", text:"Subject: Your summer skin, sorted\n\nHi there, summer is lovely but it's tough on skin. This week we're sharing 3 easy ways to keep your skin hydrated, plus a few spots open for our hydration facial. See you soon!", status:"waiting", alts:{
+    short:"Subject: Summer skin, sorted\n\nHi there, summer's tough on skin. 3 quick hydration tips inside, plus a few hydration facial spots this week. See you soon!",
+    casual:"Subject: Is your skin feeling the heat?\n\nHey! Summer's great, but your skin might not agree. Here are 3 super easy ways to keep it hydrated, and if you want a proper reset, we've got a few hydration facial spots this week. Catch you soon!",
+    angle:"Subject: 3 things our therapists do every summer\n\nHi there, we asked our team how they keep their own skin happy in summer. Here are their 3 go-to tips, plus a few spots open for our hydration facial this week. See you soon!",
+    offer:"Subject: Your summer skin, sorted\n\nHi there, summer is lovely but it's tough on skin. This week we're sharing 3 easy ways to keep your skin hydrated. And this week only: {offer} our hydration facial. See you soon!"}}
 ];
-let editing = -1;
+let editing = -1, redoing = -1, busy = -1;
+const REDO_CHIPS = ["Shorter", "More casual", "Add a 15% offer", "Try a different angle"];
+const CHANGE = {short:"Made it shorter, kept the booking line.", casual:"Made the tone more relaxed and friendly.", offer:"Added the offer.", angle:"Tried a new opening angle."};
+function noteType(n){
+  n = n.toLowerCase();
+  if (/offer|discount|%|\$|deal|special|sale|promo/.test(n)) return "offer";
+  if (/short|long|cut|trim|less words|wordy/.test(n)) return "short";
+  if (/casual|friendl|relax|fun|warm|formal|chatty|stiff/.test(n)) return "casual";
+  return "angle";
+}
+function redoText(item, note){
+  const type = noteType(note), pct = note.match(/(\d+)\s?%/), dol = note.match(/\$\s?(\d+)/);
+  const offer = pct ? pct[1] + "% off" : dol ? "A$" + dol[1] + " off" : "15% off";
+  if (item.alts && item.alts[type] && !item.used?.[type]) {
+    item.used = {...(item.used || {}), [type]: true};
+    return {text: item.alts[type].replace("{offer}", offer), change: type === "offer" ? "Added the offer: " + offer + "." : CHANGE[type]};
+  }
+  const parts = item.text.split(/\n\n(?=#)/), tags = parts[1] ? "\n\n" + parts[1] : "";
+  let body = parts[0];
+  const s = body.match(/[^.!?\n]+[.!?]+|[^.!?\n]+$/g) || [body];
+  if (type === "short") body = s.length > 2 ? (s[0] + " " + s[s.length - 1]).replace(/\s+/g, " ").trim() : s[0].trim();
+  if (type === "casual") body = (/^Subject:/.test(body) ? body.replace("\n\n", "\n\nHey! ") : "Hey! " + body).replace(/Book online/g, "Grab a spot online").replace(/[Bb]ook via/g, "Grab a spot via");
+  if (type === "offer") body = body.trim() + " This week only: " + offer + ".";
+  if (type === "angle") body = "Been meaning to look after your skin? " + body;
+  return {text: body + tags, change: type === "offer" ? "Added the offer: " + offer + "." : CHANGE[type]};
+}
 function drawBoard(){
   const w = board.filter(b => b.status === "waiting").length;
-  $("apcount").innerHTML = '<span class="pill p-warn">' + w + ' waiting for you</span><span class="pill p-ok">' + board.filter(b => b.status === "approved").length + ' scheduled</span><span class="pill p-plum">' + board.filter(b => b.status === "skipped").length + ' skipped</span>';
+  $("apcount").innerHTML = '<span class="pill p-warn">' + w + ' waiting for you</span><span class="pill p-ok">' + board.filter(b => b.status === "approved").length + ' scheduled</span><span class="pill p-bad">' + board.filter(b => b.status === "rejected").length + ' rejected</span>';
   $("board").innerHTML = board.map((b, i) => {
-    const st = b.status === "approved" ? '<span class="pill p-ok">Scheduled ' + esc(b.when) + '</span>' : b.status === "skipped" ? '<span class="pill p-plum">Skipped</span>' : '<span class="pill p-warn">Waiting</span>';
-    const body = editing === i ? '<textarea id="ed-' + i + '">' + esc(b.text) + '</textarea>' : '<p style="margin:0;white-space:pre-wrap">' + esc(b.text) + '</p>';
-    const btns = b.status === "waiting" ? (editing === i ? '<button class="sm pri" data-a="save" data-i="' + i + '">Save</button>' :
-      '<button class="sm pri" data-a="ok" data-i="' + i + '">Approve</button><button class="sm" data-a="edit" data-i="' + i + '">Edit</button><button class="sm" data-a="skip" data-i="' + i + '">Skip</button>') :
+    const v = b.v || 1;
+    const st = b.status === "approved" ? '<span class="pill p-ok">Scheduled ' + esc(b.when) + '</span>' : b.status === "rejected" ? '<span class="pill p-bad">Rejected, won\'t post</span>' : busy === i ? '<span class="pill p-plum">Redoing...</span>' : '<span class="pill p-warn">' + (v > 1 ? "Version " + v + ", waiting" : "Waiting") + '</span>';
+    const info = v > 1 && busy !== i ? '<div class="note" style="margin:0;padding:8px 12px;border-radius:10px;background:var(--blush);color:var(--plum)">Redone from your note: "' + esc(b.note) + '". ' + esc(b.change) + '</div>' : "";
+    const body = busy === i ? '<div class="empty" style="min-height:120px">Rewriting from your note...</div>' : editing === i ? '<textarea id="ed-' + i + '">' + esc(b.text) + '</textarea>' : '<p style="margin:0;white-space:pre-wrap">' + esc(b.text) + '</p>';
+    const panel = redoing === i ? '<div class="cap" style="border-color:var(--plum)"><label for="rn-' + i + '" style="margin:0 0 8px">What should change?</label><div class="row" style="margin-bottom:8px">' +
+      REDO_CHIPS.map(c => '<button class="sm" type="button" data-a="chip" data-i="' + i + '" data-n="' + esc(c) + '">' + esc(c) + '</button>').join("") +
+      '</div><input id="rn-' + i + '" placeholder="e.g. more casual, or mention our 15% offer"><div class="row" style="margin-top:10px"><button class="sm pri" data-a="redo-go" data-i="' + i + '">Redo it</button><button class="sm" data-a="cancel" data-i="' + i + '">Cancel</button></div></div>' : "";
+    const btns = busy === i || redoing === i ? "" : b.status === "waiting" ? (editing === i ? '<button class="sm pri" data-a="save" data-i="' + i + '">Save</button>' :
+      '<button class="sm pri" data-a="ok" data-i="' + i + '">Approve</button><button class="sm" data-a="edit" data-i="' + i + '">Edit</button><button class="sm" data-a="redo" data-i="' + i + '">Redo with a note</button><button class="sm" data-a="reject" data-i="' + i + '">Reject</button>') :
       '<button class="sm" data-a="undo" data-i="' + i + '">Undo</button>';
-    return '<div class="card ap' + (b.status !== "waiting" ? " done" : "") + '"><div class="meta"><b>' + esc(b.where) + ' / ' + esc(b.what) + '</b>' + st + '</div>' + body + '<div class="row">' + btns + '</div></div>';
+    return '<div class="card ap' + (b.status !== "waiting" ? " done" : "") + '"><div class="meta"><b>' + esc(b.where) + ' / ' + esc(b.what) + '</b>' + st + '</div>' + info + body + panel + (btns ? '<div class="row">' + btns + '</div>' : "") + '</div>';
   }).join("");
 }
 $("board").addEventListener("click", e => {
   const b = e.target.closest("button[data-a]"); if (!b) return;
   const i = +b.dataset.i, a = b.dataset.a;
+  if (a === "chip") { $("rn-" + i).value = b.dataset.n; $("rn-" + i).focus(); return; }
   if (a === "ok") board[i].status = "approved";
-  if (a === "skip") board[i].status = "skipped";
+  if (a === "reject") board[i].status = "rejected";
   if (a === "undo") board[i].status = "waiting";
-  if (a === "edit") editing = i;
+  if (a === "edit") { editing = i; redoing = -1; }
   if (a === "save") { board[i].text = $("ed-" + i).value; editing = -1; }
+  if (a === "redo") { redoing = i; editing = -1; }
+  if (a === "cancel") redoing = -1;
+  if (a === "redo-go") {
+    const note = $("rn-" + i).value.trim() || "Try a different angle";
+    redoing = -1; busy = i; drawBoard();
+    setTimeout(() => { const r = redoText(board[i], note); Object.assign(board[i], {text: r.text, v: (board[i].v || 1) + 1, note, change: r.change}); busy = -1; drawBoard(); }, 1300);
+    return;
+  }
   drawBoard();
 });
 function toBoard(where, what, text, btn){
